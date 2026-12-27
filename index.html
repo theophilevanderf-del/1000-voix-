@@ -14,7 +14,6 @@ body {
   padding: 35px 15px;
 }
 h1 { font-size: 42px; }
-p { font-size: 18px; }
 button, input {
   display: block;
   width: 90%;
@@ -30,31 +29,111 @@ button { background: #35b89b; color: white; }
 </style>
 </head>
 <body>
+
 <h1>1000 voix</h1>
 <p>Ensemble, faisons résonner nos voix.</p>
 
 <button onclick="creerSession()">Créer une session</button>
-
 <input id="code" placeholder="Code de session">
-
 <button onclick="rejoindreSession()">Rejoindre une session</button>
 
-<p id="message">En attente...</p>
+<p id="message">Connexion en cours...</p>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script>
-function creerSession() {
-  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-  document.getElementById("code").value = code;
+const firebaseConfig = {
+  apiKey: "AIzaSyAWOYN1e9koreOrSqnhorGQTGEqNzE2RK0",
+  authDomain: "voix-36bb5.firebaseapp.com",
+  databaseURL: "https://voix-36bb5-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "voix-36bb5",
+  storageBucket: "voix-36bb5.firebasestorage.app",
+  messagingSenderId: "429665044001",
+  appId: "1:429665044001:web:70144f54170b9a781e4560"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+let utilisateur = null;
+
+auth.signInAnonymously()
+.then(result => {
+  utilisateur = result.user;
   document.getElementById("message").textContent =
-    "Session créée : " + code;
+    "Téléphone connecté à 1000 voix !";
+})
+.catch(error => {
+  document.getElementById("message").textContent =
+    "Erreur de connexion : " + error.message;
+});
+
+function creerSession() {
+  if (!utilisateur) {
+    alert("Connexion en cours...");
+    return;
+  }
+
+  const code = Math.random().toString(36)
+    .substring(2, 8).toUpperCase();
+
+  db.ref("sessions/" + code).set({
+    owner: utilisateur.uid,
+    createdAt: Date.now(),
+    participants: {
+      [utilisateur.uid]: true
+    }
+  })
+  .then(() => {
+    document.getElementById("code").value = code;
+    document.getElementById("message").textContent =
+      "Session créée : " + code;
+  })
+  .catch(error => {
+    document.getElementById("message").textContent =
+      "Erreur : " + error.message;
+  });
 }
 
 function rejoindreSession() {
-  const code = document.getElementById("code").value.trim();
-  document.getElementById("message").textContent =
-    code ? "Code saisi : " + code + ". Communication à venir !" :
-    "Entre un code de session.";
+  if (!utilisateur) {
+    alert("Connexion en cours...");
+    return;
+  }
+
+  const code = document.getElementById("code")
+    .value.trim().toUpperCase();
+
+  if (!code) {
+    alert("Entre un code de session.");
+    return;
+  }
+
+  const session = db.ref("sessions/" + code);
+
+  session.once("value")
+  .then(snapshot => {
+    if (!snapshot.exists()) {
+      throw new Error("Session introuvable.");
+    }
+
+    return session.child("participants")
+      .child(utilisateur.uid).set(true);
+  })
+  .then(() => {
+    document.getElementById("message").textContent =
+      "Connecté à la session " + code + " !";
+  })
+  .catch(error => {
+    document.getElementById("message").textContent =
+      "Erreur : " + error.message;
+  });
 }
 </script>
+
 </body>
 </html>
