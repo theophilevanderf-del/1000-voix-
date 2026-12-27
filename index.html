@@ -2,14 +2,59 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>1000 voix</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1000 voix</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #172033;
+  color: white;
+  padding: 35px 15px;
+}
+h1 { font-size: 42px; }
+p { font-size: 18px; }
+button, input {
+  display: block;
+  width: 90%;
+  max-width: 320px;
+  margin: 18px auto;
+  padding: 15px;
+  font-size: 17px;
+  border-radius: 10px;
+  border: none;
+}
+button { background: #35b89b; color: white; }
+#message { margin-top: 25px; }
+</style>
 </head>
 <body>
-  <h1>1000 voix</h1>
-  <p>Ensemble, faisons résonner nos voix.</p>
-  <button>Créer une session</button>
-  <button>Rejoindre une session</button>
+<h1>1000 voix</h1>
+<p>Ensemble, faisons résonner nos voix.</p>
+
+<button onclick="creerSession()">Créer une session</button>
+
+<input id="code" placeholder="Code de session">
+
+<button onclick="rejoindreSession()">Rejoindre une session</button>
+
+<p id="message">En attente...</p>
+
+<script>
+function creerSession() {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  document.getElementById("code").value = code;
+  document.getElementById("message").textContent =
+    "Session créée : " + code;
+}
+
+function rejoindreSession() {
+  const code = document.getElementById("code").value.trim();
+  document.getElementById("message").textContent =
+    code ? "Code saisi : " + code + ". Communication à venir !" :
+    "Entre un code de session.";
+}
+</script>
 </body>
 </html>
