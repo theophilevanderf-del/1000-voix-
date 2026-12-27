@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>1000 voix</title>
+
 <style>
 body {
   font-family: Arial, sans-serif;
@@ -14,6 +15,7 @@ body {
   padding: 35px 15px;
 }
 h1 { font-size: 42px; }
+
 button, input {
   display: block;
   width: 90%;
@@ -24,23 +26,37 @@ button, input {
   border-radius: 10px;
   border: none;
 }
-button { background: #35b89b; color: white; }
+
+button {
+  background: #35b89b;
+  color: white;
+}
+
 #message { margin-top: 25px; }
 </style>
 </head>
+
 <body>
 
 <h1>1000 voix</h1>
 <p>Ensemble, faisons résonner nos voix.</p>
 
 <button onclick="creerSession()">Créer une session</button>
+
 <input id="code" placeholder="Code de session">
+
 <button onclick="rejoindreSession()">Rejoindre une session</button>
-  <button onclick="lancerDepart()">Lancer le départ musical</button>
+
+<button onclick="preparerTelephone()">Préparer mon téléphone</button>
+
+<button onclick="lancerDepart()">Lancer le départ musical</button>
 
 <p id="message">Connexion en cours...</p>
 <p id="participants">Participants : 0</p>
-  <p id="depart">En attente du départ musical...</p>
+<p id="depart">En attente du départ musical...</p>
+<audio id="musique" preload="auto">
+  <source src="musique.mp3" type="audio/mpeg">
+</audio>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -62,6 +78,10 @@ const auth = firebase.auth();
 const db = firebase.database();
 
 let utilisateur = null;
+let dernierDepartTraite = null;
+let telephonePrepare = false;
+
+const musique = document.getElementById("musique");
 
 auth.signInAnonymously()
 .then(result => {
@@ -73,6 +93,7 @@ auth.signInAnonymously()
   document.getElementById("message").textContent =
     "Erreur de connexion : " + error.message;
 });
+
 function surveillerParticipants(code) {
   db.ref("sessions/" + code + "/participants").on("value", snapshot => {
     const nombre = snapshot.numChildren();
@@ -80,7 +101,61 @@ function surveillerParticipants(code) {
       "Participants : " + nombre;
   });
 }
-  function lancerDepart() {
+
+function surveillerDepart(code) {
+  db.ref("sessions/" + code + "/launch").on("value", snapshot => {
+    const lancement = snapshot.val();
+
+    if (!lancement || !lancement.startAt) return;
+    if (lancement.startAt === dernierDepartTraite) return;
+
+    dernierDepartTraite = lancement.startAt;
+
+    const attente = lancement.startAt - Date.now();
+
+    if (attente < -1500) return;
+
+    document.getElementById("depart").textContent =
+      "Départ musical programmé !";
+
+    setTimeout(() => {
+      if (!telephonePrepare) {
+        document.getElementById("depart").textContent =
+          "Prépare d'abord ton téléphone.";
+        return;
+      }
+
+      musique.currentTime = 0;
+
+      musique.play().catch(() => {
+        document.getElementById("depart").textContent =
+          "Lecture impossible. Prépare à nouveau ton téléphone.";
+      });
+    }, Math.max(0, attente));
+  });
+}
+
+function preparerTelephone() {
+  musique.muted = true;
+
+  musique.play()
+  .then(() => {
+    musique.pause();
+    musique.currentTime = 0;
+    musique.muted = false;
+    telephonePrepare = true;
+
+    document.getElementById("depart").textContent =
+      "Téléphone prêt pour le départ musical !";
+  })
+  .catch(() => {
+    musique.muted = false;
+    document.getElementById("depart").textContent =
+      "Impossible de préparer la lecture. Vérifie le fichier musical.";
+  });
+}
+
+function lancerDepart() {
   if (!utilisateur) {
     alert("Connexion en cours...");
     return;
@@ -108,6 +183,7 @@ function surveillerParticipants(code) {
       "Erreur de lancement : " + error.message;
   });
 }
+
 function creerSession() {
   if (!utilisateur) {
     alert("Connexion en cours...");
@@ -128,7 +204,10 @@ function creerSession() {
     document.getElementById("code").value = code;
     document.getElementById("message").textContent =
       "Session créée : " + code;
+
+    dernierDepartTraite = null;
     surveillerParticipants(code);
+    surveillerDepart(code);
   })
   .catch(error => {
     document.getElementById("message").textContent =
@@ -164,7 +243,10 @@ function rejoindreSession() {
   .then(() => {
     document.getElementById("message").textContent =
       "Connecté à la session " + code + " !";
+
+    dernierDepartTraite = null;
     surveillerParticipants(code);
+    surveillerDepart(code);
   })
   .catch(error => {
     document.getElementById("message").textContent =
@@ -172,6 +254,8 @@ function rejoindreSession() {
   });
 }
 </script>
+
+
 
 </body>
 </html>
