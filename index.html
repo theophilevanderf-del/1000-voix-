@@ -38,7 +38,7 @@ button { background: #35b89b; color: white; }
 <button onclick="rejoindreSession()">Rejoindre une session</button>
 
 <p id="message">Connexion en cours...</p>
-
+<p id="participants">Participants : 0</p>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -71,7 +71,13 @@ auth.signInAnonymously()
   document.getElementById("message").textContent =
     "Erreur de connexion : " + error.message;
 });
-
+function surveillerParticipants(code) {
+  db.ref("sessions/" + code + "/participants").on("value", snapshot => {
+    const nombre = snapshot.numChildren();
+    document.getElementById("participants").textContent =
+      "Participants : " + nombre;
+  });
+}
 function creerSession() {
   if (!utilisateur) {
     alert("Connexion en cours...");
@@ -92,6 +98,7 @@ function creerSession() {
     document.getElementById("code").value = code;
     document.getElementById("message").textContent =
       "Session créée : " + code;
+    surveillerParticipants(code);
   })
   .catch(error => {
     document.getElementById("message").textContent =
@@ -127,6 +134,7 @@ function rejoindreSession() {
   .then(() => {
     document.getElementById("message").textContent =
       "Connecté à la session " + code + " !";
+    surveillerParticipants(code);
   })
   .catch(error => {
     document.getElementById("message").textContent =
