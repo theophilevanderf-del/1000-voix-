@@ -36,9 +36,11 @@ button { background: #35b89b; color: white; }
 <button onclick="creerSession()">Créer une session</button>
 <input id="code" placeholder="Code de session">
 <button onclick="rejoindreSession()">Rejoindre une session</button>
+  <button onclick="lancerDepart()">Lancer le départ musical</button>
 
 <p id="message">Connexion en cours...</p>
 <p id="participants">Participants : 0</p>
+  <p id="depart">En attente du départ musical...</p>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -76,6 +78,34 @@ function surveillerParticipants(code) {
     const nombre = snapshot.numChildren();
     document.getElementById("participants").textContent =
       "Participants : " + nombre;
+  });
+}
+  function lancerDepart() {
+  if (!utilisateur) {
+    alert("Connexion en cours...");
+    return;
+  }
+
+  const code = document.getElementById("code")
+    .value.trim().toUpperCase();
+
+  if (!code) {
+    alert("Crée ou rejoins une session avant de lancer.");
+    return;
+  }
+
+  const depart = Date.now() + 10000;
+
+  db.ref("sessions/" + code + "/launch").set({
+    startAt: depart
+  })
+  .then(() => {
+    document.getElementById("depart").textContent =
+      "Départ programmé dans 10 secondes !";
+  })
+  .catch(error => {
+    document.getElementById("depart").textContent =
+      "Erreur de lancement : " + error.message;
   });
 }
 function creerSession() {
